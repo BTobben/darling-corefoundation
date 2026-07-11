@@ -57,6 +57,15 @@ CF_PRIVATE
 }
 @end
 
+CF_PRIVATE
+@interface NSConstantDictionary : NSDictionary {
+    uintptr_t _reserved;
+    uintptr_t _used;
+    const id *_keys;
+    const id *_objects;
+}
+@end
+
 @implementation __NSDictionaryObjectEnumerator : __NSFastEnumerationEnumerator
 
 - (id)nextObject
@@ -1376,6 +1385,114 @@ static NSString *_getDescription(id obj, id locale, int level)
     }
 
     return CFEqual((CFTypeRef)self, (CFTypeRef)obj);
+}
+
+@end
+
+@implementation NSConstantDictionary
+
+- (id)retain
+{
+    return self;
+}
+
+- (oneway void)release
+{
+}
+
+- (id)autorelease
+{
+    return self;
+}
+
+- (NSUInteger)retainCount
+{
+    return (NSUInteger)-1;
+}
+
+- (id)copyWithZone:(NSZone *)zone
+{
+    return self;
+}
+
+- (void)dealloc
+{
+}
+
+- (NSUInteger)count
+{
+    return (NSUInteger)_used;
+}
+
+- (id)objectForKey:(id)key
+{
+    if (key == nil)
+    {
+        return nil;
+    }
+
+    NSUInteger keyHash = [key hash];
+    for (NSUInteger idx = 0; idx < _used; idx++)
+    {
+        id candidate = _keys[idx];
+        if ([candidate hash] == keyHash && [candidate isEqual:key])
+        {
+            return _objects[idx];
+        }
+    }
+
+    return nil;
+}
+
+- (void)getObjects:(id __unsafe_unretained [])objects andKeys:(id __unsafe_unretained [])keys count:(NSUInteger)count
+{
+    NSUInteger limit = count < _used ? count : (NSUInteger)_used;
+
+    for (NSUInteger idx = 0; idx < limit; idx++)
+    {
+        if (objects != NULL)
+        {
+            objects[idx] = _objects[idx];
+        }
+        if (keys != NULL)
+        {
+            keys[idx] = _keys[idx];
+        }
+    }
+}
+
+- (void)getObjects:(id __unsafe_unretained [])objects andKeys:(id __unsafe_unretained [])keys
+{
+    [self getObjects:objects andKeys:keys count:(NSUInteger)_used];
+}
+
+- (NSEnumerator *)keyEnumerator
+{
+    return [[[__NSFastEnumerationEnumerator alloc] initWithObject:self] autorelease];
+}
+
+- (NSUInteger)countByEnumeratingWithState:(NSFastEnumerationState *)state objects:(id __unsafe_unretained [])buffer count:(NSUInteger)len
+{
+    if (buffer == NULL && len != 0)
+    {
+        [NSException raise:NSInvalidArgumentException format:@"Cannot enumerate into NULL buffer of nonzero length"];
+        return 0;
+    }
+
+    if (state->state >= _used)
+    {
+        return 0;
+    }
+
+    static const unsigned long const_mu = 1;
+    NSUInteger remaining = (NSUInteger)_used - state->state;
+    NSUInteger batch = remaining < len ? remaining : len;
+
+    state->itemsPtr = (id __unsafe_unretained *)(_keys + state->state);
+    state->mutationsPtr = (unsigned long *)&const_mu;
+    state->state += batch;
+
+    return batch;
 }
 
 @end
