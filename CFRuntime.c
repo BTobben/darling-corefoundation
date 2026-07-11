@@ -138,6 +138,8 @@ extern void __HALT(void);
 
 static CFTypeID __kCFNotATypeTypeID = _kCFRuntimeNotATypeID;
 id __NSDictionary0__, __NSArray0__;
+extern void __NSArray0InitializeStaticObject(void);
+extern char __NSArray0__struct[] __asm__("___NSArray0__struct");
 
 #if !defined (__cplusplus)
 static const CFRuntimeClass __CFNotATypeClass = {
@@ -1170,7 +1172,8 @@ void __CFInitialize(void) {
         selAlloc = sel_registerName("alloc");
         selInit = sel_registerName("init");
         __NSDictionary0__ = objc_msgSend(objc_msgSend(clsDict, selAlloc), selInit);
-        __NSArray0__ = objc_msgSend(objc_msgSend(clsArray, selAlloc), selInit);
+        __NSArray0InitializeStaticObject();
+        __NSArray0__ = (id)&__NSArray0__struct;
 
         __CFInitializing = 0;
         __CFInitialized = 1;

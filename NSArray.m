@@ -48,6 +48,31 @@ CF_PRIVATE
 @end
 
 CF_PRIVATE
+@interface __NSArray0 : __NSArrayI
+@end
+
+typedef struct {
+    Class isa;
+    NSUInteger used;
+} __NSArray0StaticObject;
+
+__attribute__((aligned(sizeof(void *))))
+__NSArray0StaticObject __NSArray0StaticObjectStorage __asm__("___NSArray0__struct") = { Nil, 0 };
+
+CF_EXPORT void __NSArray0InitializeStaticObject(void)
+{
+    /*
+     * ___NSArray0__struct is a private Darwin ABI symbol whose symbol
+     * address is loaded and used directly as an Objective-C id. This is
+     * intentionally different from __NSArray0__, which is an exported id
+     * pointer variable. Keep the storage itself shaped like __NSArrayI
+     * (isa followed by _used) so &___NSArray0__struct is a real empty array
+     * object, not the address of pointer storage.
+     */
+    __NSArray0StaticObjectStorage.isa = objc_lookUpClass("__NSArray0");
+}
+
+CF_PRIVATE
 @interface __NSArrayReverseEnumerator : NSEnumerator {
     NSArray *_obj;
     NSUInteger _idx;
@@ -2192,6 +2217,41 @@ SINGLETON_RR()
 - (NSUInteger)count
 {
     return _used;
+}
+
+@end
+
+@implementation __NSArray0
+
+- (id)retain
+{
+    return self;
+}
+
+- (oneway void)release
+{
+}
+
+- (id)autorelease
+{
+    return self;
+}
+
+- (NSUInteger)retainCount
+{
+    return (NSUInteger)-1;
+}
+
+- (void)getObjects:(id __unsafe_unretained [])objects range:(NSRange)range
+{
+    if (range.length != 0)
+    {
+        [NSException raise:NSRangeException format:@"range is out of bounds of empty array"];
+    }
+}
+
+- (void)dealloc
+{
 }
 
 @end
