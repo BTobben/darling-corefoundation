@@ -176,6 +176,8 @@ generate_sdk_framework(CoreFoundation
 add_separated_framework(CoreFoundation
 	CURRENT_VERSION
 	SOURCES
+        CFCodexHyphenationCompatibility.c
+        CFCodexCompatibility.c
 		${cf_sources}
 	VERSION ${FRAMEWORK_VERSION}
 	DEPENDENCIES
