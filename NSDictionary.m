@@ -57,14 +57,35 @@ CF_PRIVATE
 }
 @end
 
-CF_PRIVATE
 @interface NSConstantDictionary : NSDictionary {
-    uintptr_t _reserved;
+    uintptr_t _hashOptions;
     uintptr_t _used;
     const id *_keys;
     const id *_objects;
 }
 @end
+
+@interface __NSDictionary0 : NSDictionary
+@end
+
+typedef struct {
+    Class isa;
+} __NSDictionary0StaticObject;
+
+__attribute__((aligned(sizeof(void *))))
+__NSDictionary0StaticObject __NSDictionary0StaticObjectStorage __asm__("___NSDictionary0__struct") = { Nil };
+
+CF_EXPORT void __NSDictionary0InitializeStaticObject(void)
+{
+    /*
+     * ___NSDictionary0__struct is used directly as an Objective-C id.
+     * Keep the static object to the minimum safe layout for a zero-ivar
+     * NSDictionary subclass: just isa.  Non-empty compiler-emitted
+     * NSConstantDictionary objects carry hashOptions/count/keys/objects;
+     * the singleton empty object does not need those fields.
+     */
+    __NSDictionary0StaticObjectStorage.isa = objc_lookUpClass("__NSDictionary0");
+}
 
 @implementation __NSDictionaryObjectEnumerator : __NSFastEnumerationEnumerator
 
@@ -1421,6 +1442,7 @@ static NSString *_getDescription(id obj, id locale, int level)
 
 - (NSUInteger)count
 {
+    (void)_hashOptions;
     return (NSUInteger)_used;
 }
 
@@ -1493,6 +1515,69 @@ static NSString *_getDescription(id obj, id locale, int level)
     state->state += batch;
 
     return batch;
+}
+
+@end
+
+@implementation __NSDictionary0
+
+- (id)retain
+{
+    return self;
+}
+
+- (oneway void)release
+{
+}
+
+- (id)autorelease
+{
+    return self;
+}
+
+- (NSUInteger)retainCount
+{
+    return (NSUInteger)-1;
+}
+
+- (id)copyWithZone:(NSZone *)zone
+{
+    return self;
+}
+
+- (void)dealloc
+{
+}
+
+- (NSUInteger)count
+{
+    return 0;
+}
+
+- (id)objectForKey:(id)key
+{
+    return nil;
+}
+
+- (void)getObjects:(id __unsafe_unretained [])objects andKeys:(id __unsafe_unretained [])keys count:(NSUInteger)count
+{
+}
+
+- (void)getObjects:(id __unsafe_unretained [])objects andKeys:(id __unsafe_unretained [])keys
+{
+}
+
+- (NSEnumerator *)keyEnumerator
+{
+    return [[[__NSFastEnumerationEnumerator alloc] initWithObject:self] autorelease];
+}
+
+- (NSUInteger)countByEnumeratingWithState:(NSFastEnumerationState *)state objects:(id __unsafe_unretained [])buffer count:(NSUInteger)len
+{
+    static const unsigned long const_mu = 1;
+    state->itemsPtr = buffer;
+    state->mutationsPtr = (unsigned long *)&const_mu;
+    return 0;
 }
 
 @end

@@ -4,15 +4,19 @@
  *
  * Apple's constant collection ABI is:
  *   NSConstantArray:      isa, uint64_t count, const id *objects
- *   NSConstantDictionary: isa, uintptr_t reserved, uintptr_t count,
+ *   NSConstantDictionary: isa, uintptr_t hashOptions, uintptr_t count,
  *                         const id *keys, const id *objects
+ *   ___NSDictionary0__struct: isa
  * On i386 the NSConstantArray count remains a 64-bit field at offset 4;
- * NSConstantDictionary uses pointer-width reserved/count fields, so its count
+ * NSConstantDictionary uses pointer-width hashOptions/count fields, so its count
  * is at offset 8 on i386 and offset 16 on x86_64.
  */
 
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
+
+extern char __NSDictionary0__struct[] __asm__("___NSDictionary0__struct");
+extern id __NSDictionary0__;
 
 #if __LP64__
 typedef unsigned long ProbeUIntPtr;
@@ -28,7 +32,7 @@ typedef struct {
 
 typedef struct {
     Class isa;
-    ProbeUIntPtr reserved;
+    ProbeUIntPtr hashOptions;
     ProbeUIntPtr count;
     const id *keys;
     const id *objects;
@@ -98,12 +102,40 @@ static void probeDictionary(void)
     expect([dictionary copy] == dictionary, @"dictionary copy returns self");
 }
 
+static void probeEmptyDictionaryStruct(void)
+{
+    id dictionary = (id)&__NSDictionary0__struct;
+
+    expect([dictionary isKindOfClass:[NSDictionary class]], @"___NSDictionary0__struct is an NSDictionary");
+    expect([dictionary count] == 0, @"___NSDictionary0__struct count");
+    expect([dictionary objectForKey:@"missing"] == nil, @"empty dictionary objectForKey: returns nil");
+
+    BOOL sawKey = NO;
+    for (id key in dictionary)
+    {
+        (void)key;
+        sawKey = YES;
+    }
+    expect(!sawKey, @"empty dictionary key enumeration");
+
+    expect([dictionary retain] == dictionary, @"empty dictionary retain returns self");
+    [dictionary release];
+    expect([dictionary autorelease] == dictionary, @"empty dictionary autorelease returns self");
+    expect([dictionary copy] == dictionary, @"empty dictionary copy returns self");
+
+    if (__NSDictionary0__ != nil)
+    {
+        expect(__NSDictionary0__ == dictionary, @"__NSDictionary0__ points to ___NSDictionary0__struct");
+    }
+}
+
 int main(void)
 {
     @autoreleasepool
     {
         probeArray();
         probeDictionary();
+        probeEmptyDictionaryStruct();
     }
 
     return failures == 0 ? 0 : 1;

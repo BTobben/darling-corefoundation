@@ -51,7 +51,6 @@ CF_PRIVATE
 @interface __NSArray0 : __NSArrayI
 @end
 
-CF_PRIVATE
 @interface NSConstantArray : NSArray {
     uint64_t _used;
     const id *_objects;
@@ -2288,7 +2287,10 @@ SINGLETON_RR()
         return;
     }
 
-    memmove(objects, _objects + range.location, sizeof(id) * range.length);
+    if (range.length != 0)
+    {
+        memmove(objects, _objects + range.location, sizeof(id) * range.length);
+    }
 }
 
 - (NSUInteger)countByEnumeratingWithState:(NSFastEnumerationState *)state objects:(id __unsafe_unretained [])buffer count:(NSUInteger)len
