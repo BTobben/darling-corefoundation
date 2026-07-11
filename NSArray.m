@@ -51,6 +51,12 @@ CF_PRIVATE
 @interface __NSArray0 : __NSArrayI
 @end
 
+@interface NSConstantArray : NSArray {
+    uint64_t _used;
+    const id *_objects;
+}
+@end
+
 typedef struct {
     Class isa;
     NSUInteger used;
@@ -2217,6 +2223,98 @@ SINGLETON_RR()
 - (NSUInteger)count
 {
     return _used;
+}
+
+@end
+
+@implementation NSConstantArray
+
+- (id)retain
+{
+    return self;
+}
+
+- (oneway void)release
+{
+}
+
+- (id)autorelease
+{
+    return self;
+}
+
+- (NSUInteger)retainCount
+{
+    return (NSUInteger)-1;
+}
+
+- (id)copyWithZone:(NSZone *)zone
+{
+    return self;
+}
+
+- (void)dealloc
+{
+}
+
+- (NSUInteger)count
+{
+    return (NSUInteger)_used;
+}
+
+- (id)objectAtIndex:(NSUInteger)index
+{
+    if (index < _used)
+    {
+        return _objects[index];
+    }
+
+    [NSException raise:NSRangeException format:@"%lu is out of bounds of array", (unsigned long)index];
+    return nil;
+}
+
+- (void)getObjects:(id __unsafe_unretained [])objects range:(NSRange)range
+{
+    if (objects == NULL && range.length != 0)
+    {
+        [NSException raise:NSInvalidArgumentException format:@"Cannot copy array objects into a NULL buffer"];
+        return;
+    }
+
+    if (range.location > _used || range.length > _used - range.location)
+    {
+        [NSException raise:NSRangeException format:@"range is out of bounds of array"];
+        return;
+    }
+
+    if (range.length != 0)
+    {
+        memmove(objects, _objects + range.location, sizeof(id) * range.length);
+    }
+}
+
+- (NSUInteger)countByEnumeratingWithState:(NSFastEnumerationState *)state objects:(id __unsafe_unretained [])buffer count:(NSUInteger)len
+{
+    if (buffer == NULL && len != 0)
+    {
+        [NSException raise:NSInvalidArgumentException format:@"Cannot enumerate into NULL buffer of nonzero length"];
+        return 0;
+    }
+
+    if (state->state >= _used)
+    {
+        return 0;
+    }
+
+    static const unsigned long const_mu = 1;
+    NSUInteger remaining = (NSUInteger)_used - state->state;
+    NSUInteger batch = remaining < len ? remaining : len;
+
+    state->itemsPtr = (id __unsafe_unretained *)(_objects + state->state);
+    state->mutationsPtr = (unsigned long *)&const_mu;
+    state->state += batch;
+
+    return batch;
 }
 
 @end
